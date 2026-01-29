@@ -73,3 +73,6 @@ secrets.txt
 charts/
 # Mas mantenha os charts locais
 !**/labs/**/retro-synth-chart/
+
+
+GEMINI.md
