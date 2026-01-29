@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>{{ environment_name }} Environment - Nginx</title>
+  <style>
+    body { background-color: {{ background_color }}; font-family: Arial, sans-serif; text-align: center; padding-top: 50px; }
+    h1 { color: {{ header_color }}; }
+  </style>
+</head>
+<body>
+  <h1>{{ environment_name }} Web Server - Nginx</h1>
+  <p>Hostname: {{ ansible_hostname }}</p>
+  <p>This is the {{ environment_name | upper }} environment running on Nginx</p>
+</body>
+</html>

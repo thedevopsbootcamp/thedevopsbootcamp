@@ -1,0 +1,116 @@
+---
+- name: Configure SSH keys between VMs
+  hosts: all
+  become: yes
+  tasks:
+    - name: Create SSH directory
+      file:
+        path: /home/vagrant/.ssh
+        state: directory
+        owner: vagrant
+        group: vagrant
+        mode: '0700'
+
+    - name: Generate SSH key pair if not exists
+      user:
+        name: vagrant
+        generate_ssh_key: yes
+        ssh_key_bits: 2048
+        ssh_key_file: .ssh/id_rsa
+
+    - name: Read public keys
+      command: "cat /home/vagrant/.ssh/id_rsa.pub"
+      register: ssh_public_key
+      changed_when: false
+
+    - name: Debug - Show current host public key
+      debug:
+        msg: "Public key for {{ inventory_hostname }}: {{ ssh_public_key.stdout }}"
+
+    - name: Set fact with public key
+      set_fact:
+        node_ssh_key: "{{ ssh_public_key.stdout }}"
+
+    - name: Create custom authorized_keys file
+      file:
+        path: /home/vagrant/.ssh/custom_authorized_keys
+        state: touch
+        owner: vagrant
+        group: vagrant
+        mode: '0600'
+
+    - name: Debug - Show Ubuntu VM key
+      debug:
+        msg: "Ubuntu VM key: {{ hostvars['ubuntu']['node_ssh_key'] | default('not defined') }}"
+      when: inventory_hostname == "centos"
+
+    - name: Debug - Show CentOS VM key
+      debug:
+        msg: "CentOS VM key: {{ hostvars['centos']['node_ssh_key'] | default('not defined') }}"
+      when: inventory_hostname == "ubuntu"
+
+    - name: Add Ubuntu key to CentOS custom_authorized_keys
+      lineinfile:
+        path: /home/vagrant/.ssh/custom_authorized_keys
+        line: "{{ hostvars['ubuntu']['node_ssh_key'] }}"
+        state: present
+      when: inventory_hostname == "centos" and hostvars['ubuntu']['node_ssh_key'] is defined
+
+    - name: Add CentOS key to Ubuntu custom_authorized_keys
+      lineinfile:
+        path: /home/vagrant/.ssh/custom_authorized_keys
+        line: "{{ hostvars['centos']['node_ssh_key'] }}"
+        state: present
+      when: inventory_hostname == "ubuntu" and hostvars['centos']['node_ssh_key'] is defined
+
+    - name: Create SSH config file
+      copy:
+        dest: /home/vagrant/.ssh/config
+        content: |
+          Host 192.168.56.*
+            UserKnownHostsFile /dev/null
+            StrictHostKeyChecking no
+            IdentityFile ~/.ssh/id_rsa
+        owner: vagrant
+        group: vagrant
+        mode: '0600'
+
+    - name: Fix SSH file permissions
+      file:
+        path: "/home/vagrant/.ssh/{{ item.path }}"
+        state: file
+        owner: vagrant
+        group: vagrant
+        mode: "{{ item.mode }}"
+      with_items:
+        - { path: 'id_rsa', mode: '0600' }
+        - { path: 'id_rsa.pub', mode: '0644' }
+        - { path: 'authorized_keys', mode: '0600' }
+        - { path: 'custom_authorized_keys', mode: '0600' }
+        - { path: 'config', mode: '0600' }
+
+    - name: Update SSHD configuration
+      lineinfile:
+        path: /etc/ssh/sshd_config
+        regexp: '^AuthorizedKeysFile'
+        line: 'AuthorizedKeysFile .ssh/authorized_keys .ssh/custom_authorized_keys'
+      notify: Restart sshd
+
+    - name: Show custom_authorized_keys content
+      command: "cat /home/vagrant/.ssh/custom_authorized_keys"
+      register: custom_keys
+      changed_when: false
+
+    - name: Debug - Display custom_authorized_keys content
+      debug:
+        msg: "Custom authorized_keys on {{ inventory_hostname }}: {{ custom_keys.stdout_lines }}"
+
+    - name: Append custom authorized_keys to authorized_keys
+      shell: "cat /home/vagrant/.ssh/custom_authorized_keys >> /home/vagrant/.ssh/authorized_keys"
+      when: custom_keys.stdout != ""
+
+  handlers:
+    - name: Restart sshd
+      service:
+        name: sshd
+        state: restarted

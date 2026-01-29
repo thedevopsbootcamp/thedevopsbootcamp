@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>AWS Architecture Diagram - São Paulo (sa-east-1)</title>
+    <style>
+        body { font-family: 'Amazon Ember', Arial, sans-serif; margin: 0; background: #f5f5f5; }
+        .diagram { width: 1200px; height: 800px; background: white; border: 2px solid #232F3E; position: relative; margin: 20px auto; }
+        .region { position: absolute; top: 20px; left: 20px; right: 20px; bottom: 20px; border: 2px dashed #FF9900; background: #fff8f0; border-radius: 8px; }
+        .region-title { position: absolute; top: -15px; left: 20px; background: white; padding: 5px 15px; font-weight: bold; color: #232F3E; font-size: 16px; }
+        .vpc { position: absolute; top: 60px; left: 40px; right: 40px; bottom: 120px; border: 2px solid #8C4FFF; background: #f8f6ff; border-radius: 8px; }
+        .vpc-title { position: absolute; top: -15px; left: 20px; background: white; padding: 5px 15px; font-weight: bold; color: #8C4FFF; font-size: 14px; }
+        .subnet { position: absolute; border: 2px solid #4CAF50; background: #f0fff0; border-radius: 8px; }
+        .subnet.private { border-color: #FF5722; background: #fff5f5; }
+        .subnet-title { position: absolute; top: -15px; left: 15px; background: white; padding: 3px 10px; font-size: 12px; font-weight: bold; }
+        .public { top: 40px; left: 20px; width: 320px; height: 180px; }
+        .private { top: 240px; left: 20px; width: 520px; height: 220px; }
+        .service { position: absolute; width: 90px; height: 70px; border: 1px solid #ddd; background: white; text-align: center; font-size: 10px; padding: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); border-radius: 6px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+        .service-icon { width: 32px; height: 32px; margin-bottom: 4px; }
+        .service-name { font-weight: bold; font-size: 9px; line-height: 1.1; }
+        .service-desc { font-size: 8px; color: #666; line-height: 1.1; }
+        .ec2 { border-color: #FF9900; }
+        .rds { border-color: #3F48CC; }
+        .network { border-color: #8C4FFF; }
+        .onprem { border-color: #232F3E; background: #f8f8f8; }
+        .internet { border-color: #87CEEB; background: #f0f8ff; }
+        .connection { position: absolute; }
+        .arrow { width: 0; height: 0; border-left: 4px solid transparent; border-right: 4px solid transparent; border-bottom: 6px solid #666; position: absolute; }
+        .legend { position: absolute; bottom: 10px; left: 20px; right: 20px; background: rgba(255,255,255,0.9); padding: 15px; border-radius: 8px; border: 1px solid #ddd; }
+        .legend-title { font-weight: bold; margin-bottom: 10px; color: #232F3E; }
+        .legend-items { display: flex; gap: 20px; flex-wrap: wrap; font-size: 11px; }
+        .legend-item { display: flex; align-items: center; gap: 5px; }
+        .legend-color { width: 12px; height: 12px; border-radius: 2px; }
+    </style>
+</head>
+<body>
+    <div class="diagram">
+        <div class="region">
+            <div class="region-title">🌎 AWS Region: sa-east-1 (São Paulo)</div>
+            
+            <div class="vpc">
+                <div class="vpc-title">🏗️ VPC</div>
+                
+                <!-- Public Subnet -->
+                <div class="subnet public">
+                    <div class="subnet-title" style="color: #4CAF50;">🌐 Public Subnet</div>
+                    <div class="service ec2" style="top: 35px; left: 20px;">
+                        <div class="service-icon" style="background: #FF9900; border-radius: 4px; display: flex; align-items: center; justify-content: center; color: white; font-size: 16px;">💻</div>
+                        <div class="service-name">EC2</div>
+                        <div class="service-desc">Apps Web IIS</div>
+                    </div>
+                    <div class="service ec2" style="top: 35px; left: 140px;">
+                        <div class="service-icon" style="background: #FF9900; border-radius: 4px; display: flex; align-items: center; justify-content: center; color: white; font-size: 16px;">🔄</div>
+                        <div class="service-name">EC2</div>
+                        <div class="service-desc">Sync AD + O365</div>
+                    </div>
+                </div>
+                
+                <!-- Private Subnet -->
+                <div class="subnet private">
+                    <div class="subnet-title" style="color: #FF5722;">🔒 Private Subnet</div>
+                    <div class="service ec2" style="top: 35px; left: 20px;">
+                        <div class="service-icon" style="background: #FF9900; border-radius: 4px; display: flex; align-items: center; justify-content: center; color: white; font-size: 16px;">📊</div>
+                        <div class="service-name">EC2</div>
+                        <div class="service-desc">App Fiscal</div>
+                    </div>
+                    <div class="service ec2" style="top: 35px; left: 130px;">
+                        <div class="service-icon" style="background: #FF9900; border-radius: 4px; display: flex; align-items: center; justify-content: center; color: white; font-size: 16px;">📈</div>
+                        <div class="service-name">EC2</div>
+                        <div class="service-desc">Tableau</div>
+                    </div>
+                    <div class="service ec2" style="top: 35px; left: 240px;">
+                        <div class="service-icon" style="background: #FF9900; border-radius: 4px; display: flex; align-items: center; justify-content: center; color: white; font-size: 16px;">🏢</div>
+                        <div class="service-name">EC2</div>
+                        <div class="service-desc">Active Directory</div>
+                    </div>
+                    <div class="service ec2" style="top: 35px; left: 350px;">
+                        <div class="service-icon" style="background: #FF9900; border-radius: 4px; display: flex; align-items: center; justify-content: center; color: white; font-size: 16px;">⚙️</div>
+                        <div class="service-name">EC2</div>
+                        <div class="service-desc">Protheus</div>
+                    </div>
+                    <div class="service rds" style="top: 130px; left: 185px;">
+                        <div class="service-icon" style="background: #3F48CC; border-radius: 4px; display: flex; align-items: center; justify-content: center; color: white; font-size: 16px;">🗄️</div>
+                        <div class="service-name">RDS</div>
+                        <div class="service-desc">SQL Server Web</div>
+                    </div>
+                </div>
+                
+                <!-- Network Components -->
+                <div class="service network" style="top: 480px; left: 60px;">
+                    <div class="service-icon" style="background: #8C4FFF; border-radius: 4px; display: flex; align-items: center; justify-content: center; color: white; font-size: 16px;">🌐</div>
+                    <div class="service-name">Internet Gateway</div>
+                </div>
+                <div class="service network" style="top: 480px; left: 180px;">
+                    <div class="service-icon" style="background: #8C4FFF; border-radius: 4px; display: flex; align-items: center; justify-content: center; color: white; font-size: 16px;">🔄</div>
+                    <div class="service-name">NAT Gateway</div>
+                </div>
+            </div>
+            
+            <!-- Hybrid Connectivity -->
+            <div class="service network" style="top: 650px; left: 400px;">
+                <div class="service-icon" style="background: #8C4FFF; border-radius: 4px; display: flex; align-items: center; justify-content: center; color: white; font-size: 16px;">⚡</div>
+                <div class="service-name">Direct Connect</div>
+                <div class="service-desc">Primary</div>
+            </div>
+            <div class="service network" style="top: 650px; left: 520px;">
+                <div class="service-icon" style="background: #8C4FFF; border-radius: 4px; display: flex; align-items: center; justify-content: center; color: white; font-size: 16px;">🔒</div>
+                <div class="service-name">VPN Gateway</div>
+                <div class="service-desc">Backup</div>
+            </div>
+        </div>
+        
+        <!-- On-Premises -->
+        <div class="service onprem" style="top: 650px; left: 50px;">
+            <div class="service-icon" style="background: #232F3E; border-radius: 4px; display: flex; align-items: center; justify-content: center; color: white; font-size: 16px;">🏢</div>
+            <div class="service-name">Corporate Network</div>
+            <div class="service-desc">Matriz</div>
+        </div>
+        
+        <!-- Internet -->
+        <div class="service internet" style="top: 50px; left: 50px;">
+            <div class="service-icon" style="background: #87CEEB; border-radius: 4px; display: flex; align-items: center; justify-content: center; color: white; font-size: 16px;">☁️</div>
+            <div class="service-name">Internet</div>
+        </div>
+        
+        <!-- Connection Lines -->
+        <svg style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none;">
+            <!-- Internet to IGW -->
+            <line x1="140" y1="120" x2="140" y2="480" stroke="#666" stroke-width="2" stroke-dasharray="5,5"/>
+            <!-- IGW to Public Subnet -->
+            <line x1="140" y1="480" x2="200" y2="200" stroke="#666" stroke-width="2"/>
+            <!-- NAT to Private Subnet -->
+            <line x1="250" y1="480" x2="300" y2="350" stroke="#666" stroke-width="2"/>
+            <!-- Direct Connect -->
+            <line x1="140" y1="720" x2="460" y2="720" stroke="#FF9900" stroke-width="3" stroke-dasharray="10,5"/>
+            <!-- VPN Backup -->
+            <line x1="140" y1="730" x2="580" y2="730" stroke="#8C4FFF" stroke-width="2" stroke-dasharray="5,5"/>
+        </svg>
+        
+        <!-- Legend -->
+        <div class="legend">
+            <div class="legend-title">Componentes AWS - Região sa-east-1 (São Paulo)</div>
+            <div class="legend-items">
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #FF9900;"></div>
+                    <span>EC2 - Elastic Compute Cloud</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #3F48CC;"></div>
+                    <span>RDS - Relational Database Service</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #8C4FFF;"></div>
+                    <span>Network - Componentes de Rede</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #232F3E;"></div>
+                    <span>On-Premises - Infraestrutura Local</span>
+                </div>
+                <div class="legend-item">
+                    <span style="color: #FF9900;">━━━</span>
+                    <span>Direct Connect (Primário)</span>
+                </div>
+                <div class="legend-item">
+                    <span style="color: #8C4FFF;">┅┅┅</span>
+                    <span>VPN (Backup)</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

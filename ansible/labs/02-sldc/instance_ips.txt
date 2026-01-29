@@ -1,0 +1,9 @@
+# Instance IP Addresses
+instance-prod:
+  Public IP: 52.90.235.176
+  Private IP: 172.20.1.52
+  Environment: prod
+instance-dev:
+  Public IP: 23.21.10.99
+  Private IP: 172.20.7.169
+  Environment: dev

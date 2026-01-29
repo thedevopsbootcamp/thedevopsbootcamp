@@ -1,0 +1,71 @@
+version: '3.8'
+
+networks:
+  site_a_net:
+    driver: bridge
+    internal: true
+    ipam:
+      config:
+        - subnet: 172.30.1.0/24
+  site_b_net:
+    driver: bridge
+    internal: true
+    ipam:
+      config:
+        - subnet: 172.30.2.0/24
+  internet:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24
+
+services:
+  site_a_gateway:
+    build: 
+      context: ./site-a/gateway
+    networks:
+      - site_a_net
+      - internet
+    privileged: true
+    volumes:
+      - ./site-a/gateway/ipsec.conf:/etc/ipsec.conf:ro
+      - ./site-a/gateway/ipsec.secrets:/etc/ipsec.secrets:ro
+    cap_add:
+      - NET_ADMIN
+    sysctls:
+      - net.ipv4.ip_forward=1
+
+  site_a_client:
+    build:
+      context: ./site-a/client
+    networks:
+      - site_a_net
+    depends_on:
+      - site_a_gateway
+    cap_add:
+      - NET_ADMIN
+
+  site_b_gateway:
+    build:
+      context: ./site-b/gateway
+    networks:
+      - site_b_net
+      - internet
+    privileged: true
+    volumes:
+      - ./site-b/gateway/ipsec.conf:/etc/ipsec.conf:ro
+      - ./site-b/gateway/ipsec.secrets:/etc/ipsec.secrets:ro
+    cap_add:
+      - NET_ADMIN
+    sysctls:
+      - net.ipv4.ip_forward=1
+
+  site_b_client:
+    build:
+      context: ./site-b/client
+    networks:
+      - site_b_net
+    depends_on:
+      - site_b_gateway
+    cap_add:
+      - NET_ADMIN 

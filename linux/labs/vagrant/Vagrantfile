@@ -1,0 +1,81 @@
+# -*- mode: ruby -*-
+# vi: set ft=ruby :
+
+VAGRANT_EXPERIMENTAL="disks"
+
+Vagrant.configure("2") do |config|
+  # Ubuntu 20.04 VM
+  config.vm.define "ubuntu" do |ubuntu|
+    ubuntu.vm.box = "ubuntu/focal64"
+    ubuntu.vm.hostname = "ubuntu-vm"
+    ubuntu.vm.network "private_network", ip: "192.168.56.10"
+    
+    # Add extra disks
+    ubuntu.vm.disk :disk, size: "10GB", name: "extra_disk1"
+    ubuntu.vm.disk :disk, size: "10GB", name: "extra_disk2"
+    
+    # Mount current directory
+    ubuntu.vm.synced_folder ".", "/vagrant"
+    
+    # VM specifications
+    ubuntu.vm.provider "virtualbox" do |vb|
+      vb.memory = "2048"
+      vb.cpus = 2
+    end
+    
+    # Shell provisioner
+    ubuntu.vm.provision "shell", path: "ubuntu_provision.sh"
+  end
+
+  # CentOS 8 VM
+  config.vm.define "centos" do |centos|
+    centos.vm.box = "generic/centos8s"
+    centos.vm.hostname = "centos-vm"
+    centos.vm.network "private_network", ip: "192.168.56.11"
+    
+    # Add extra disks
+    centos.vm.disk :disk, size: "10GB", name: "extra_disk1"
+    centos.vm.disk :disk, size: "10GB", name: "extra_disk2"
+    
+    # Mount current directory
+    centos.vm.synced_folder ".", "/vagrant"
+    
+    # VM specifications
+    centos.vm.provider "virtualbox" do |vb|
+      vb.memory = "2048"
+      vb.cpus = 2
+    end
+    
+    # Shell provisioner
+    centos.vm.provision "shell", path: "centos_provision.sh"
+  end
+
+  # Ansible provisioner (runs after both VMs are up)
+  config.vm.provision "ansible", run: "always" do |ansible|
+    ansible.playbook = "playbook.yml"
+    ansible.groups = {
+      "all" => ["ubuntu", "centos"],
+      "ubuntu_servers" => ["ubuntu"],
+      "centos_servers" => ["centos"]
+    }
+    ansible.host_vars = {
+      "ubuntu" => {
+        "ansible_host" => "192.168.56.10",
+        "ansible_port" => 22,
+        "ansible_ssh_private_key_file" => ".vagrant/machines/ubuntu/virtualbox/private_key"
+      },
+      "centos" => {
+        "ansible_host" => "192.168.56.11",
+        "ansible_port" => 22,
+        "ansible_ssh_private_key_file" => ".vagrant/machines/centos/virtualbox/private_key"
+      }
+    }
+    ansible.compatibility_mode = "2.0"
+    ansible.extra_vars = {
+      ansible_ssh_user: 'vagrant'
+    }
+    # Use the private network interface
+    ansible.raw_arguments = ["--connection=ssh"]
+    ansible.limit = "all"
+  end
+end 

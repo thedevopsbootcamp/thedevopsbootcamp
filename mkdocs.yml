@@ -1,0 +1,65 @@
+site_name: The DevOps Bootcamp
+site_description: Mentoria completa de DevOps, do Linux ao Service Mesh.
+site_author: The DevOps Bootcamp
+repo_url: https://github.com/rmnobarra/thedevopsbootcamp
+repo_name: rmnobarra/thedevopsbootcamp
+edit_uri: edit/main/
+
+theme:
+  name: material
+  language: pt-BR
+  palette:
+    # Modo Claro
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: teal
+      accent: purple
+      toggle:
+        icon: material/weather-night
+        name: Mudar para modo escuro
+    # Modo Escuro
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: teal
+      accent: lime
+      toggle:
+        icon: material/weather-sunny
+        name: Mudar para modo claro
+  features:
+    - navigation.expand
+    - navigation.top
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+
+markdown_extensions:
+  - admonition
+  - pymdownx.details
+  - pymdownx.superfences
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+  - pymdownx.snippets
+  - toc:
+      permalink: true
+
+nav:
+  - Home: index.md
+  - Fundamentos:
+    - 'Linux': 'linux/linux.md'
+    - 'Redes': 'redes/redes.md'
+  - Containers:
+    - 'Docker': 'docker/docker.md'
+    - 'K8s: Instalação': 'kubernetes-criando-cluster/kubernetes-criando-cluster.md'
+    - 'K8s: Fundamentos': 'kubernetes/kubernetes.md'
+    - 'K8s: Cloud (AKS/EKS)': 'kubernetes-aks-e-eks/kubernetes-aks-e-eks.md'
+  - IaC & Automação:
+    - 'Terraform': 'terraform/terraform.md'
+    - 'Ansible': 'ansible/ansible.md'
+    - 'Crossplane': 'crossplane/crossplane.md'
+  - CI/CD & GitOps:
+    - 'GitHub Actions': 'github-actions/github-actions.md'
+    - 'Helm & ArgoCD': 'helm-e-argocd/helm-e-argocd.md'
+  - Tópicos Avançados:
+    - 'Observabilidade': 'observabilidade/observabilidade.md'
+    - 'Istio (Service Mesh)': 'istio/istio.md'

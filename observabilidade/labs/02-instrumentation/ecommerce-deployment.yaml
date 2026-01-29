@@ -1,0 +1,51 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ecommerce-api
+  labels:
+    app: ecommerce
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ecommerce
+  template:
+    metadata:
+      labels:
+        app: ecommerce
+    spec:
+      containers:
+      - name: api
+        image: ecommerce-api:latest
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 8080
+          name: http
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ecommerce-api
+  labels:
+    app: ecommerce
+spec:
+  selector:
+    app: ecommerce
+  ports:
+  - port: 8080
+    name: http
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: ecommerce-api
+  labels:
+    release: prometheus # Importante para o Operator encontrar
+spec:
+  selector:
+    matchLabels:
+      app: ecommerce
+  endpoints:
+  - port: http
+    path: /metrics
+    interval: 10s

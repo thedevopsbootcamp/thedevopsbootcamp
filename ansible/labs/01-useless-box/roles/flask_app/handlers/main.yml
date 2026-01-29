@@ -1,0 +1,7 @@
+---
+
+- name: Reinicia flask app
+  systemd:
+    name: flask_app
+    state: restarted
+    daemon_reload: yes

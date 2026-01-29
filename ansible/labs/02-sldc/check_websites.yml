@@ -1,0 +1,140 @@
+---
+- name: Check Website Availability
+  hosts: all
+  gather_facts: true
+  become: false
+  vars:
+    max_retries: 5
+    delay_between_retries: 10
+    http_timeout: 5
+    expected_status_code: 200
+  
+  tasks:
+    - name: Get instance environment
+      set_fact:
+        instance_env: "{{ (group_names | select('match', '^env_.*') | list)[0] | default('unknown') | regex_replace('^env_', '') }}"
+    
+    - name: Determine public IP
+      set_fact:
+        public_ip: "{{ ansible_ec2_public_ipv4 | default(ansible_host) | default(ansible_default_ipv4.address) }}"
+      
+    - name: Check HTTP service with retries
+      uri:
+        url: "http://{{ public_ip }}"
+        method: GET
+        return_content: yes
+        status_code: "{{ expected_status_code }}"
+        timeout: "{{ http_timeout }}"
+      register: http_check
+      until: http_check.status == expected_status_code
+      retries: "{{ max_retries }}"
+      delay: "{{ delay_between_retries }}"
+      ignore_errors: yes
+    
+    - name: Set website status
+      set_fact:
+        website_status: "{{ 'UP' if http_check is defined and http_check.status is defined and http_check.status == expected_status_code else 'DOWN' }}"
+        response_time: "{{ http_check.elapsed | default(-1) }}"
+      
+    - name: Check for environment text in webpage
+      set_fact:
+        env_check_passed: "{{ instance_env | upper in (http_check.content | default('')) }}"
+      when: http_check.status == expected_status_code
+    
+    - name: Display website check results
+      debug:
+        msg: |
+          Host: {{ inventory_hostname }} ({{ ansible_host | default('Unknown IP') }})
+          Environment: {{ instance_env }}
+          Website Status: {{ website_status }}
+          Response Time: {{ response_time }} seconds
+          Content Check: {{ env_check_passed | default(false) | ternary('PASSED', 'FAILED') }}
+
+    - name: Debug website status values
+      debug:
+        msg: "Host: {{ inventory_hostname }}, Status: {{ website_status }}"
+    
+    - name: Register status with the controller
+      set_fact:
+        host_status: "{{ website_status }}"
+        cacheable: true
+
+- name: Debug Host Variables
+  hosts: localhost
+  gather_facts: false
+  tasks:
+    - name: Print Host Variables for Debugging
+      debug:
+        msg: |
+          {% for host in groups['all'] %}
+          Host: {{ host }}
+          - website_status: {{ hostvars[host].get('website_status', 'NOT SET') }}
+          - Type: {{ hostvars[host]['website_status'] | type_debug if hostvars[host]['website_status'] is defined else 'NOT DEFINED' }}
+          {% endfor %}
+      run_once: true
+
+- name: Generate Website Status Report
+  hosts: localhost
+  gather_facts: false
+  tasks:
+    - name: Collect all website statuses
+      set_fact:
+        all_statuses: "{{ all_statuses | default({}) | combine({item: hostvars[item].host_status|default('UNKNOWN')}) }}"
+      with_items: "{{ groups['all'] }}"
+      run_once: true
+    
+    - name: Display collected statuses
+      debug:
+        var: all_statuses
+      run_once: true
+    
+    - name: Get current date and time
+      command: date --iso-8601=seconds
+      register: current_datetime
+      changed_when: false
+    
+    - name: Create status summary file
+      copy:
+        content: |
+          # Website Status Report - {{ current_datetime.stdout }}
+          
+          ## Summary
+          
+          {% set total = groups['all'] | length %}
+          {% set up_count = all_statuses.values() | select('equalto', 'UP') | list | length %}
+          
+          * Total hosts checked: {{ total }}
+          * Websites UP: {{ up_count }}
+          * Websites DOWN: {{ total - up_count }}
+          * Success Rate: {{ (up_count / total * 100) | round(2) }}%
+          
+          ## Detailed Results
+          
+          | Host | Environment | Status | Response Time | Content Check |
+          |------|------------|--------|--------------|---------------|
+          {% for host in groups['all'] %}
+          | {{ host }} | {{ hostvars[host]['instance_env'] | default('unknown') }} | {{ all_statuses[host] | default('UNKNOWN') }} | {{ hostvars[host]['response_time'] | default('-') }} s | {{ (hostvars[host]['env_check_passed'] | default(false)) | ternary('✓', '✗') }} |
+          {% endfor %}
+        dest: "/home/rmnobarra/workspace/dev/thedevopsbootcamp/ansible/sldc/website_status_report.md"
+        mode: "0644"
+      run_once: true
+      
+    - name: Display website status summary
+      debug:
+        msg: |
+          Website Status Summary:
+          {% set up_hosts = [] %}
+          {% set down_hosts = [] %}
+          {% for host in groups['all'] %}
+            {% if all_statuses[host] | default('DOWN') == 'UP' %}
+              {% set up_hosts = up_hosts + [host] %}
+            {% else %}
+              {% set down_hosts = down_hosts + [host] %}
+            {% endif %}
+          {% endfor %}
+          
+          UP ({{ up_hosts | length }}): {{ up_hosts | join(', ') }}
+          DOWN ({{ down_hosts | length }}): {{ down_hosts | join(', ') }}
+          
+          Report saved to: website_status_report.md
+      run_once: true

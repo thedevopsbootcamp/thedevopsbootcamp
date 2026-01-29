@@ -1,0 +1,75 @@
+# OS Files
+.DS_Store
+Thumbs.db
+
+# IDE Files
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+crash.log
+*.tfvars
+*.tfvars.json
+override.tf
+override.tf.json
+_override.tf
+_override.tf.json
+.terraform.lock.hcl
+
+# Ansible
+*.retry
+.ansible_cache
+# Não ignore arquivos de segredos se eles forem necessários para o lab, 
+# mas ignore backups e arquivos temporários.
+*.bak
+*.tmp
+
+# Vagrant
+.vagrant/
+*.log
+
+# Python (Usado nos labs de Ansible e Observabilidade)
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+.venv/
+pip-log.txt
+pip-delete-this-directory.txt
+.tox/
+.coverage
+.cache
+nosetests.xml
+coverage.xml
+*.prototxt
+.pytest_cache/
+
+# Docker
+.docker-build-cache
+
+# Kubernetes
+.kube/
+kubeconfig
+*.kubeconfig
+
+# Keys and Secrets (Segurança em primeiro lugar!)
+*.pem
+*.key
+*.pub
+# Segredos do Ansible Vault costumam ser commitados criptografados, 
+# mas evite arquivos de texto plano com senhas.
+secrets.txt
+.vault_pass.txt
+
+# Helm
+charts/
+# Mas mantenha os charts locais
+!**/labs/**/retro-synth-chart/

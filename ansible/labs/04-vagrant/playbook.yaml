@@ -1,0 +1,6 @@
+- hosts: all
+  become: yes
+  tasks:
+    - name: Atualizar os pacotes
+      apt:
+        update_cache: yes

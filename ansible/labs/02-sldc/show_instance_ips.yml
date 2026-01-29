@@ -1,0 +1,53 @@
+---
+- name: Display Instance IP Addresses
+  hosts: all
+  gather_facts: true
+  become: false
+  tasks:
+    - name: Gather IP address information
+      set_fact:
+        public_ip: "{{ ansible_host | default(ansible_ssh_host) | default(ansible_host_v4) }}"
+        private_ip: "{{ ansible_eth0.ipv4.address | default(ansible_default_ipv4.address) }}"
+      ignore_errors: yes
+
+    - name: Display IP Address Information
+      debug:
+        msg: |
+          Host: {{ inventory_hostname }}
+          Environment: {{ (group_names | select('match', '^env_.*') | list)[0] | default('unknown') | regex_replace('^env_', '') }}
+          Public IP: {{ public_ip | default('Not available') }}
+          Private IP: {{ private_ip | default('Not available') }}
+          
+    - name: Create Summary List
+      set_fact:
+        host_info: "{{ inventory_hostname }}: {{ public_ip | default('IP not available') }}"
+      delegate_to: localhost
+      delegate_facts: true
+      run_once: false
+      
+- name: Summarize All Instances
+  hosts: localhost
+  gather_facts: false
+  tasks:
+    - name: Create summary file
+      copy:
+        content: |
+          # Instance IP Addresses
+          {% for host in groups['all'] %}
+          {{ host }}:
+            Public IP: {{ hostvars[host]['public_ip'] | default('Not available') }}
+            Private IP: {{ hostvars[host]['private_ip'] | default('Not available') }}
+            Environment: {{ (hostvars[host]['group_names'] | select('match', '^env_.*') | list)[0] | default('unknown') | regex_replace('^env_', '') }}
+          {% endfor %}
+        dest: "/home/rmnobarra/workspace/dev/thedevopsbootcamp/ansible/sldc/instance_ips.txt"
+        mode: "0644"
+      run_once: true
+      
+    - name: Display Summary
+      debug:
+        msg: |
+          Summary of all instances:
+          {% for host in groups['all'] %}
+          - {{ host }}: {{ hostvars[host]['public_ip'] | default('IP not available') }}
+          {% endfor %}
+      run_once: true

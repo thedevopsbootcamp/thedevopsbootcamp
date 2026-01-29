@@ -1,0 +1,19 @@
+---
+plugin: aws_ec2
+regions:
+  - us-east-1
+filters:
+  tag:Environment:
+    - dev
+    - prod
+keyed_groups:
+  - key: tags.Environment
+    prefix: env
+  - key: tags.Name
+    prefix: instance
+hostnames:
+  - tag:Name
+  - dns-name
+  - private-ip-address
+compose:
+  ansible_host: public_ip_address

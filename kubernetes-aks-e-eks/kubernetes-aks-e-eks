@@ -1,0 +1,518 @@
+
+
+
+
+
+
+KUBERNETES GERENCIADO NA PRÁTICA
+AKS vs EKS: Comparação e Implementação
+
+
+
+
+Aula Técnica - 90 minutos
+
+📋 INFORMAÇÕES DO CURSO
+Duração: 1h30 (90 minutos)
+Nível: Intermediário a Avançado
+Pré-requisitos: Conhecimento básico de Kubernetes, containers e CLI (Azure CLI ou AWS CLI)
+Objetivo: Capacitar participantes a entender diferenças entre AKS e EKS e realizar deploys básicos em ambas plataformas
+
+📚 ESTRUTURA DA AULA
+1. Introdução (10min)
+2. Teoria Comparativa (20min)
+3. Exercício Prático Guiado (25min)
+4. Atividade Prática Hands-on (25min)
+5. Resumo e Próximos Passos (10min)
+
+1. INTRODUÇÃO (10 MINUTOS)
+1.1 Panorama de Kubernetes Gerenciado em 2024/2025
+Kubernetes domina o mercado de orquestração de containers com mais de 92% de market share. Os serviços gerenciados se tornaram a escolha padrão para empresas que buscam:
+Redução de complexidade operacional
+Foco no desenvolvimento de aplicações ao invés de gerenciar infraestrutura
+SLAs garantidos pelos provedores de cloud
+Atualizações automáticas e patches de segurança
+Integração nativa com serviços cloud
+
+1.2 Por que AKS e EKS Dominam o Mercado
+Amazon EKS (Elastic Kubernetes Service) foi lançado em 2018 e é o serviço gerenciado da AWS. Características principais:
+Integração profunda com serviços AWS (IAM, CloudWatch, ELB, EBS, etc.)
+Suporte a EC2, Fargate (serverless) e instâncias Spot
+Certificado Kubernetes-conformant pela CNCF
+Custo: $0.10/hora por cluster + recursos provisionados
+
+Azure Kubernetes Service (AKS) também lançado em 2018, é o serviço gerenciado da Microsoft. Características principais:
+Control plane GRATUITO (diferencial importante)
+Integração com Microsoft Entra ID (Azure AD)
+Setup mais rápido e intuitivo via Azure CLI
+Suporte a Virtual Nodes (Azure Container Instances) para cargas serverless
+Melhor suporte para Windows containers
+
+1.3 Casos de Uso e Quando Escolher Cada Um
+Escolha EKS se:
+Sua infraestrutura já está na AWS
+Precisa de integração profunda com serviços AWS (RDS, DynamoDB, S3, etc.)
+Deseja usar Fargate para cargas serverless sem gerenciar nodes
+Tem equipe com expertise em AWS
+
+Escolha AKS se:
+Busca reduzir custos (control plane gratuito)
+Sua organização usa Azure e Microsoft ecosystem
+Precisa de setup rápido e experiência de uso simplificada
+Necessita rodar workloads Windows containers
+Quer integração com GitHub Actions e Azure DevOps
+
+2. TEORIA COMPARATIVA (20 MINUTOS)
+2.1 Arquitetura: Control Plane, Node Pools e Networking
+Control Plane:
+AKS: Control plane totalmente gerenciado pela Microsoft, incluindo API server, scheduler, etcd e controller-manager. Executado em infraestrutura isolada e redundante. Gratuito.
+EKS: Control plane gerenciado pela AWS em múltiplas AZs. Custo de $0.10/hora por cluster. AWS garante alta disponibilidade do control plane com SLA de 99.95%.
+
+Node Pools:
+AKS: Node pools são grupos de VMs no Azure. Suporta múltiplos node pools com diferentes tamanhos de VM. Pode ter nodes Linux e Windows. Usa VM Scale Sets (VMSS) para escalabilidade.
+EKS: Node groups baseados em EC2 Auto Scaling Groups. Managed Node Groups (MNG) automatizam lifecycle. Self-managed nodes dão controle total mas requerem mais gerenciamento. Suporta Fargate para pods serverless.
+
+Networking:
+AKS CNI Options:
+Azure CNI: Pods recebem IPs do subnet da VNet Azure
+Kubenet: Plugin simples, usa NAT para pods
+Azure CNI Overlay: Modo overlay que economiza IPs
+EKS CNI Options:
+Amazon VPC CNI: Pods recebem IPs secundários das ENIs do EC2
+Suporta Calico, Cilium e outros CNI plugins
+Network Policies via Calico ou security groups for pods
+
+2.2 Modelos de Custo e Pricing
+Modelo de Custo AKS:
+Control Plane: GRATUITO
+Nodes: Paga apenas pelas VMs (Standard_DS2_v2: ~$70/mês)
+Load Balancer: ~$20/mês por Standard LB
+Storage: Managed Disks (~$5-10/mês por disco de 128GB)
+Network: Egress data transfer charges
+
+Modelo de Custo EKS:
+Control Plane: $0.10/hora = ~$73/mês por cluster
+EC2 Nodes: t3.medium ~$30/mês, m5.large ~$70/mês
+Fargate: $0.04048/vCPU/hour + $0.004445/GB/hour
+ELB: ~$20-25/mês por Application Load Balancer
+EBS: ~$10/mês por volume gp3 de 100GB
+
+💡 Dica SRE: Para clusters pequenos (1-3 nodes), AKS pode ser até 50% mais barato devido ao control plane gratuito. Para clusters grandes (10+ nodes), a diferença de custo se dilui.
+
+2.3 Integrações Nativas
+AKS - Azure Ecosystem:
+Identity: Microsoft Entra ID (Azure AD) para RBAC
+Monitoring: Azure Monitor + Container Insights (out-of-the-box)
+Storage: Azure Disk, Azure Files, Azure Blob (via CSI drivers)
+Networking: Azure CNI, Azure Load Balancer, Application Gateway
+Registry: Azure Container Registry (ACR) com integração nativa
+Security: Azure Key Vault para secrets, Azure Policy para governança
+
+EKS - AWS Ecosystem:
+Identity: AWS IAM para RBAC (IAM Roles for Service Accounts - IRSA)
+Monitoring: CloudWatch Container Insights, AWS X-Ray para tracing
+Storage: EBS CSI driver, EFS CSI driver, S3 via mountpoint
+Networking: VPC CNI, AWS Load Balancer Controller (ALB, NLB)
+Registry: Amazon ECR com scan de vulnerabilidades integrado
+Security: AWS Secrets Manager, AWS Systems Manager Parameter Store
+
+3. EXERCÍCIO PRÁTICO GUIADO (25 MINUTOS)
+Neste exercício, vamos criar clusters básicos em AKS e EKS, seguindo o instrutor passo a passo.
+
+3.1 Setup de Cluster AKS via Azure CLI
+Pré-requisitos:
+Azure CLI instalado (https://docs.microsoft.com/cli/azure/install-azure-cli)
+Conta Azure ativa com subscription
+kubectl instalado localmente
+az
+Passo 1: Login e Setup
+# Login no Azure
+az login
+
+# Verificar subscription
+az account list --output table
+
+# Definir subscription (se necessário)
+az account set --subscription "<subscription-id>"
+
+Passo 2: Criar Resource Group
+# Definir variáveis
+RESOURCE_GROUP="rg-aks-demo"
+LOCATION="eastus"
+CLUSTER_NAME="aks-demo-cluster"
+
+# Criar resource group
+az group create --name $RESOURCE_GROUP --location $LOCATION
+
+Passo 3: Criar Cluster AKS
+# Criar cluster AKS com configurações básicas
+az aks create \
+  --resource-group $RESOURCE_GROUP \
+  --name $CLUSTER_NAME \
+  --node-count 2 \
+  --node-vm-size Standard_DS2_v2 \
+  --enable-cluster-autoscaler \
+  --min-count 1 \
+  --max-count 3 \
+  --generate-ssh-keys \
+  --network-plugin azure \
+  --enable-managed-identity
+
+# Este comando leva ~5-7 minutos para completar
+
+💡 Explicação dos Parâmetros:
+--node-count 2: Inicia com 2 nodes
+--enable-cluster-autoscaler: Habilita autoscaling de nodes
+--min/max-count: Define limites de scaling
+--network-plugin azure: Usa Azure CNI (pods com IPs da VNet)
+--enable-managed-identity: Usa Managed Identity para autenticação
+
+Passo 4: Configurar kubectl
+# Obter credenciais do cluster
+az aks get-credentials --resource-group $RESOURCE_GROUP --name $CLUSTER_NAME
+
+# Verificar conexão
+kubectl get nodes
+
+Passo 5: Deploy de Aplicação Demo (Nginx)
+# Criar deployment
+kubectl create deployment nginx --image=nginx:latest
+
+# Expor via LoadBalancer
+kubectl expose deployment nginx --port=80 --type=LoadBalancer
+
+# Verificar external IP (pode levar 1-2 minutos)
+kubectl get service nginx --watch
+
+3.2 Setup de Cluster EKS via eksctl
+Pré-requisitos:
+AWS CLI v2 instalado (https://aws.amazon.com/cli/)
+eksctl instalado (https://eksctl.io/)
+Conta AWS com credenciais configuradas
+kubectl instalado localmente
+
+Eksctl
+O eksctl é a ferramenta de linha de comando oficial para criar e gerenciar clusters Amazon EKS (Elastic Kubernetes Service). Ele foi desenvolvido pela Weaveworks em parceria com a AWS para facilitar o provisionamento e a administração do EKS com comandos simples e declarativos.
+O que o eksctl faz?
+Principais funcionalidades:
+Criar e deletar clusters EKS rapidamente
+Criar e gerenciar Node Groups (incluindo Managed Node Groups)
+Atualizar e configurar kubeconfig
+Gerenciar permissões via o ConfigMap aws-auth
+Criar clusters com configuração YAML declarativa (IaC)
+Automatizar operações comuns de manutenção
+Como o eksctl funciona por trás:
+Usa a AWS CLI e APIs da AWS para provisionar recursos como:
+Clusters EKS (control plane)
+EC2 instances (nós de trabalho)
+VPCs, subnets, roles e security groups
+Integra com kubectl para permitir que você interaja com o cluster após a criação
+
+Automatiza criação de:
+VPC padrão (caso não especifique)
+IAM roles/policies necessárias
+Auto Scaling Groups para os nodes
+
+
+Passo 1: Verificar Setup
+# Verificar AWS CLI
+aws --version
+
+# Verificar eksctl
+eksctl version
+
+# Verificar credenciais AWS
+aws sts get-caller-identity
+
+Passo 2: Criar Cluster EKS
+# Criar cluster com configuração básica
+eksctl create cluster \
+  --name eks-demo-cluster \
+  --region us-east-1 \
+  --nodegroup-name standard-workers \
+  --node-type t3.medium \
+  --nodes 2 \
+  --nodes-min 1 \
+  --nodes-max 3 \
+  --managed
+
+# Este comando leva ~15-20 minutos
+
+💡 Explicação dos Parâmetros:
+--name eks-demo-cluster: Nome do cluster EKS que será criado.
+--region us-east-1: Região da AWS onde o cluster será provisionado (ex: Norte da Virgínia).
+--nodegroup-name standard-workers: Nome do grupo de nós (Node Group). É uma coleção de EC2 instances gerenciadas pelo EKS.
+--node-type t3.medium: Tipo das instâncias EC2 que formarão os nós de trabalho. A t3.medium tem 2 vCPUs e 4 GiB de RAM, adequada para workloads leves a moderados.
+--nodes 2: Número inicial de nós no cluster (similar a --node-count 2 no AKS).
+--nodes-min 1: Mínimo de nós no Auto Scaling Group (equivalente a --min-count 1 no AKS).
+--nodes-max 3: Máximo de nós permitidos no Auto Scaling Group (equivalente a --max-count 3 no AKS).
+--managed: Cria um Node Group gerenciado (Managed Node Group), onde o EKS gerencia atualizações e health checks das instâncias EC2 automaticamente.
+Passo 3: Verificar Cluster
+# autenticando no cluster
+aws eks --region us-east-1 update-kubeconfig --name eks-demo-cluster
+
+# eksctl automaticamente configura kubectl
+kubectl get nodes
+
+# Verificar cluster info
+eksctl get cluster --name eks-demo-cluster --region us-east-1
+
+Passo 4: Deploy de Aplicação Demo
+# Criar deployment
+kubectl create deployment nginx --image=nginx:latest
+
+# Expor via LoadBalancer
+kubectl expose deployment nginx --port=80 --type=LoadBalancer
+
+# Verificar external IP
+kubectl get service nginx --watch
+4. ATIVIDADE PRÁTICA HANDS-ON (25 MINUTOS)
+Agora é sua vez! Configure autoscaling e faça deploy de uma aplicação multi-tier.
+
+4.1 Instalar Metrics Server
+
+O Metrics Server é um agregador de dados de uso de recursos (CPU e Memória) em todo o cluster. Ele coleta métricas expostas pelo Kubelet em cada nó e as disponibiliza através da Metrics API do Kubernetes.
+Aqui está o "Porquê" e o "Como" você deve utilizá-lo, focado em ambientes EKS e AKS.
+1. Por que ele é crítico? (Use Cases)
+O Metrics Server não é apenas para "ver gráficos". Ele é o motor de decisão para automações críticas:
+HPA (Horizontal Pod Autoscaler): O HPA depende exclusivamente do Metrics Server para saber se um Deployment deve escalar de 2 para 10 réplicas baseando-se em uso de CPU/RAM. Sem Metrics Server, o HPA não funciona.
+VPA (Vertical Pod Autoscaler): Utiliza esses dados para recomendar ou ajustar automaticamente os requests e limits dos seus Pods.
+Troubleshooting Rápido: Habilita o comando kubectl top nodes e kubectl top pods, permitindo uma visão instantânea de gargalos.
+Scheduler: O agendador do K8s usa esses dados para tomar melhores decisões de alocação de pods.
+# Para AKS (geralmente já vem instalado)
+kubectl get deployment metrics-server -n kube-system
+
+# Para EKS (precisa instalar)
+kubectl apply -f https://github.com/kubernetes-sigs/metrics-server/releases/latest/download/components.yaml
+
+
+# se ocorrer erro de tls: I0511 23:14:01.554263       1 server.go:187] "Failed probe" probe="metric-storage-ready" err="no metrics to serve"
+
+kubectl patch -n kube-system deployment metrics-server --type=json \
+  -p '[{"op":"add","path":"/spec/template/spec/containers/0/args/-","value":"--kubelet-insecure-tls"}]'
+
+# Testar métricas
+kubectl top nodes
+
+4.2 Configurar deployment
+
+cat <<EOF > backend-deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend-api
+  labels:
+    app: backend-api
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: backend-api
+  template:
+    metadata:
+      labels:
+        app: backend-api
+    spec:
+      containers:
+      - name: php-apache
+        image: registry.k8s.io/hpa-example
+        ports:
+        - containerPort: 80
+        resources:
+          requests:
+            cpu: 200m
+            memory: 128Mi
+          limits:
+            cpu: 500m
+            memory: 256Mi
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend-api
+  labels:
+    app: backend-api
+spec:
+  ports:
+  - port: 80
+    targetPort: 80
+    protocol: TCP
+  selector:
+    app: backend-api
+EOF
+4.3 Configurar HPA
+cat <<EOF > backend-hpa.yaml
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: backend-api-hpa
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: backend-api
+  minReplicas: 2
+  maxReplicas: 10
+  metrics:
+  - type: Resource
+    resource:
+      name: cpu
+      target:
+        type: Utilization
+        averageUtilization: 50
+EOF
+
+# Aplicar HPA
+kubectl apply -f backend-hpa.yaml
+
+4.4 Testar Autoscaling
+# Criar load test
+kubectl run load-generator --image=busybox --restart=Never -- /bin/sh -c "while true; do wget -q -O- http://backend-api; done"
+
+# Monitorar HPA
+watch kubectl get hpa backend-api-hpa
+
+# Ver pods escalando
+kubectl get pods -w
+
+
+4.5 Limpando o ambiente
+
+# azure
+az group delete \
+  --name $RESOURCE_GROUP \
+  --yes --no-wait
+
+# aws
+eksctl delete cluster --name eks-demo-cluster --region us-east-1
+
+
+5. RESUMO E PRÓXIMOS PASSOS (10 MINUTOS)
+5.1 Recapitulação
+O que aprendemos hoje:
+✅ Diferenças fundamentais entre AKS e EKS
+✅ Modelos de pricing e quando cada um é mais vantajoso
+✅ Setup prático de clusters em ambas plataformas
+✅ Configuração de Horizontal Pod Autoscaler
+✅ Deploy de aplicação multi-tier com LoadBalancer
+✅ Monitoramento básico e troubleshooting
+
+5.2 Decision Matrix: Quando Usar AKS vs EKS
+Escolha AKS se:
+✓ Budget é limitado (control plane gratuito economiza $73/mês por cluster)
+✓ Já usa Azure ecosystem (Azure AD, Azure DevOps, Azure Monitor)
+✓ Precisa de setup rápido (<10 min vs 20 min do EKS)
+✓ Roda workloads Windows containers
+✓ Time tem mais expertise em Azure
+
+Escolha EKS se:
+✓ Infraestrutura já está na AWS
+✓ Precisa de integração com AWS services (RDS, DynamoDB, S3)
+✓ Quer usar Fargate para pods serverless
+✓ Versões de Kubernetes mais atualizadas (1 mês vs 3 meses)
+✓ Time tem expertise em AWS
+
+5.3 Melhores Práticas SRE
+1. Segurança:
+Sempre use RBAC e least privilege
+Habilite Pod Security Standards (PSS/PSA)
+Use Network Policies para isolar workloads
+Scan de imagens no registry (ACR/ECR)
+Secrets management via Key Vault ou Secrets Manager
+
+2. Observabilidade:
+Configure logging centralizado (ELK/EFK, CloudWatch/Azure Monitor)
+Implemente Prometheus + Grafana para métricas
+Use distributed tracing (Jaeger, X-Ray, Application Insights)
+Configure alerting para recursos críticos
+
+3. Reliability:
+Multi-AZ/multi-zone deployment para alta disponibilidade
+Configure PodDisruptionBudgets (PDB)
+Implemente health checks (liveness/readiness probes)
+Use HPA + Cluster Autoscaler/Karpenter
+Backup regular com Velero ou Kasten K10
+
+
+6. APÊNDICE - REFERÊNCIAS E CHEAT SHEET
+6.1 Comandos Úteis - Azure CLI (AKS)
+# Login e subscription
+az login
+az account list --output table
+az account set --subscription "<id>"
+
+# Listar clusters
+az aks list --output table
+
+# Obter credenciais
+az aks get-credentials --resource-group <rg> --name <cluster>
+
+# Upgrade cluster
+az aks upgrade --resource-group <rg> --name <cluster> --kubernetes-version <version>
+
+# Scale node pool
+az aks scale --resource-group <rg> --name <cluster> --node-count 3
+
+# Deletar cluster
+az aks delete --resource-group <rg> --name <cluster> --yes --no-wait
+
+6.2 Comandos Úteis - eksctl (EKS)
+# Listar clusters
+eksctl get cluster
+
+# Criar cluster
+eksctl create cluster --name <cluster> --region <region>
+
+# Listar node groups
+eksctl get nodegroup --cluster <cluster>
+
+# Scale node group
+eksctl scale nodegroup --cluster <cluster> --name <nodegroup> --nodes 3
+
+# Deletar cluster
+eksctl delete cluster --name <cluster> --wait
+
+6.3 Comandos Úteis - kubectl (Universal)
+# Recursos básicos
+kubectl get nodes
+kubectl get pods -A
+kubectl get svc,deploy,hpa
+
+# Describe e logs
+kubectl describe pod <pod-name>
+kubectl logs <pod-name> -f
+kubectl logs -l app=backend --tail=50
+
+# Métricas
+kubectl top nodes
+kubectl top pods
+
+# Exec e debug
+kubectl exec -it <pod-name> -- /bin/bash
+kubectl port-forward svc/<service> 8080:80
+
+
+
+
+
+
+🎓 FIM DA AULA
+
+
+
+
+Obrigado pela participação!
+Dúvidas? Entre em contato!
+
+
+
+📧 Email: seuemail@exemplo.com
+💼 LinkedIn: linkedin.com/in/seu-perfil
+🐙 GitHub: github.com/seu-usuario
+
+
+
+
+Material criado com ❤️  para a comunidade SRE/DevOps
+Kubernetes | Azure AKS | AWS EKS | Site Reliability Engineering

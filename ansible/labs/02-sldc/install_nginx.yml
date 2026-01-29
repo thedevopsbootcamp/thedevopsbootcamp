@@ -1,0 +1,52 @@
+---
+- name: Install and Configure Nginx Web Servers
+  hosts: all
+  become: true
+  tasks:
+
+    - name: Install Nginx
+      package:
+        name: nginx
+        state: present
+        
+    - name: Start and enable Nginx service
+      service:
+        name: nginx
+        state: started
+        enabled: yes
+
+- name: Dev Environment Nginx Configuration
+  hosts: env_dev
+  become: true
+  vars:
+    environment_name: "Development"
+    background_color: "#e6ffe6"
+    header_color: "#006600"
+  tasks:
+    - name: Create dev environment Nginx index page
+      template:
+        src: templates/index.html.j2
+        dest: /usr/share/nginx/html/index.html
+        mode: '0644'
+
+- name: Prod Environment Nginx Configuration
+  hosts: env_prod
+  become: true
+  vars:
+    environment_name: "Production"
+    background_color: "#ffe6e6"
+    header_color: "#990000"
+  tasks:
+    - name: Create prod environment Nginx index page
+      template:
+        src: templates/index.html.j2
+        dest: /usr/share/nginx/html/index.html
+        mode: '0644'
+    
+    - name: Set restrictive permissions on Nginx configuration
+      file:
+        path: /etc/nginx/nginx.conf
+        mode: '0644'
+        owner: root
+        group: root
+

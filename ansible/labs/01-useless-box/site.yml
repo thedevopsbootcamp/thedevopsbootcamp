@@ -1,0 +1,10 @@
+- name: Deploy flask app
+  hosts: [dev,prod]
+  become: true
+
+  tasks:
+    - name: Carrega variáveis do ambiente
+      include_vars: "secrets/{{ app_env }}_secrets.yml"
+
+  roles:
+    - flask_app

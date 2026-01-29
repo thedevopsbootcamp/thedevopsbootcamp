@@ -1,0 +1,22 @@
+---
+- name: Test EC2 Dynamic Inventory
+  hosts: all
+  gather_facts: true
+  tasks:
+    - name: Display hostname and environment
+      debug:
+        msg: "Host: {{ inventory_hostname }} - Environment: {{ hostvars[inventory_hostname]['tags']['Environment'] }}"
+
+- name: Tasks for DEV environment
+  hosts: env_dev
+  tasks:
+    - name: Print dev environment message
+      debug:
+        msg: "This is running on DEV environment"
+
+- name: Tasks for PROD environment
+  hosts: env_prod
+  tasks:
+    - name: Print prod environment message
+      debug:
+        msg: "This is running on PROD environment" 
